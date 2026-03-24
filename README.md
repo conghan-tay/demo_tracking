@@ -4,6 +4,24 @@
 
 ---
 
+## PR1 status (Day 1 vertical slice)
+
+Implemented in this PR:
+- Monorepo foundation with separate `client/` and `server/` apps
+- `POST /session/start` and `POST /session/stop` on Express backend
+- Shared constants + data contract typedefs in `shared/constants.js`
+- `/track` page with Mapbox map and static trail rendering from `data/trail.json`
+- Start Session button wired to backend and displaying returned `sessionId`
+
+Out of scope for PR1:
+- GPS simulation loop
+- socket.io live streaming and room sync
+- geofence computation with Turf.js
+- external service integration and `/external` live log
+- viewer live states (loading/live/session ended)
+
+---
+
 ## What this is
 
 This project simulates how WayMe would integrate with external tracking services while handling real-time location data and safety logic — specifically geofencing and off-route alerting.
@@ -229,14 +247,23 @@ VITE_MAPBOX_TOKEN=your_mapbox_token_here
 VITE_SOCKET_URL=http://localhost:3001
 ```
 
+Create `server/.env` (optional, defaults to `3001`):
+```
+PORT=3001
+```
+
 ### Run
 
 ```bash
+# Install deps
+npm install --prefix client
+npm install --prefix server
+
 # Terminal 1 — backend
-cd server && node index.js
+npm --prefix server run dev
 
 # Terminal 2 — frontend
-cd client && npm run dev
+npm --prefix client run dev
 ```
 
 Open [http://localhost:5173](http://localhost:5173)

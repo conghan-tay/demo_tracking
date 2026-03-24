@@ -1,13 +1,16 @@
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { useEffect, useRef, useState } from 'react';
+import { getTrailUrl, startSession } from '../lib/api';
 
 mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_TOKEN || '';
 
 export default function TrackerPage() {
   const mapRef = useRef(null);
   const mapContainerRef = useRef(null);
+  const [sessionId, setSessionId] = useState('');
   const [error, setError] = useState('');
+  const [isStarting, setIsStarting] = useState(false);
 
   useEffect(() => {
     if (!mapContainerRef.current || mapRef.current) {
@@ -30,8 +33,7 @@ export default function TrackerPage() {
 
     map.on('load', async () => {
       try {
-        const apiBaseUrl = import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001';
-        const response = await fetch(`${apiBaseUrl}/data/trail.json`);
+        const response = await fetch(getTrailUrl());
         if (!response.ok) {
           throw new Error(`Unable to load trail: ${response.status}`);
         }
@@ -73,10 +75,32 @@ export default function TrackerPage() {
     };
   }, []);
 
+  async function handleStartSession() {
+    setError('');
+    setIsStarting(true);
+
+    try {
+      const result = await startSession();
+      setSessionId(result.sessionId || '');
+    } catch (sessionError) {
+      setError(sessionError.message);
+    } finally {
+      setIsStarting(false);
+    }
+  }
+
   return (
     <section className="panel">
       <h2>Tracker</h2>
-      <p className="muted">PR1 scope: static trail rendering on Mapbox.</p>
+      <p className="muted">PR1 scope: static trail rendering + start session wiring.</p>
+
+      <div className="actions">
+        <button type="button" onClick={handleStartSession} disabled={isStarting}>
+          {isStarting ? 'Starting...' : 'Start Session'}
+        </button>
+
+        {sessionId ? <strong>Session ID: {sessionId}</strong> : null}
+      </div>
 
       {error ? <p role="alert">{error}</p> : null}
 
