@@ -268,6 +268,41 @@ npm --prefix client run dev
 
 Open [http://localhost:5173](http://localhost:5173)
 
+### Test
+
+Install test dependencies first (one-time, after the main install above):
+
+```bash
+npm install --prefix server
+npm install --prefix client
+```
+
+Run server tests (Node built-in test runner + supertest):
+
+```bash
+npm --prefix server test
+```
+
+Run client tests (Vitest):
+
+```bash
+npm --prefix client test
+```
+
+Run both from the repo root:
+
+```bash
+npm --prefix server test && npm --prefix client test
+```
+
+#### What is covered
+
+| Suite | File | Cases |
+|-------|------|-------|
+| Server unit | `server/test/sessionStore.test.js` | `createSession`, `getSession`, `stopSession`, `listSessions` lifecycle |
+| Server HTTP | `server/test/session.routes.test.js` | `GET /health`, `POST /session/start` (unique IDs), `POST /session/stop` (happy path, 400, 404) |
+| Client unit | `client/src/lib/api.test.js` | `getTrailUrl` URL shape, `startSession` fetch call, error handling |
+
 ---
 
 ## Key design decisions
