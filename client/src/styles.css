@@ -1,0 +1,86 @@
+:root {
+  font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+  color: #1d2a3a;
+  background: linear-gradient(120deg, #ecf3ff 0%, #f7f9ff 100%);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid #d4dfef;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(6px);
+}
+
+.app-header h1 {
+  font-size: 18px;
+  margin: 0;
+}
+
+.app-header nav {
+  display: flex;
+  gap: 14px;
+}
+
+.app-header a {
+  text-decoration: none;
+  color: #1e5dd8;
+  font-weight: 600;
+}
+
+.app-main {
+  flex: 1;
+  padding: 20px;
+}
+
+.panel {
+  background: #fff;
+  border: 1px solid #d6e1f2;
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.map-container {
+  width: 100%;
+  min-height: 460px;
+  border-radius: 12px;
+  border: 1px solid #d6e1f2;
+  overflow: hidden;
+  margin-top: 12px;
+}
+
+.actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+button {
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 14px;
+  background: #1f61df;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.muted {
+  color: #55647a;
+}
