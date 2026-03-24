@@ -277,4 +277,3 @@ This architecture maps directly to a production system with these additions:
 ## Acknowledgements
 
 Built as an integration demo for WayMe. Trail data sourced from OpenStreetMap.
-# demo_tracking
