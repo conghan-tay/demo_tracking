@@ -1,5 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { startSession, getTrailUrl } from './api.js';
+import {
+  getSessionLocation,
+  getTrailUrl,
+  startSession,
+  stopSession,
+} from './api.js';
 
 describe('getTrailUrl', () => {
   it('returns the trail URL based on the default base', () => {
@@ -45,8 +50,88 @@ describe('startSession', () => {
     fetch.mockResolvedValueOnce({
       ok: false,
       status: 500,
+      json: async () => ({ error: 'boom' }),
     });
 
-    await expect(startSession()).rejects.toThrow('Failed to start session: 500');
+    await expect(startSession()).rejects.toThrow('boom');
+  });
+});
+
+describe('stopSession', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn());
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('calls fetch with POST to /session/stop and sessionId payload', async () => {
+    fetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ ok: true }),
+    });
+
+    await stopSession('abc-123');
+
+    const [url, options] = fetch.mock.calls[0];
+    expect(url).toMatch(/\/session\/stop$/);
+    expect(options.method).toBe('POST');
+    expect(options.body).toBe(JSON.stringify({ sessionId: 'abc-123' }));
+  });
+});
+
+describe('getSessionLocation', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn());
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('calls fetch with the session location URL', async () => {
+    fetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        sessionId: 'abc-123',
+        lat: 1,
+        lng: 2,
+        timestamp: 3,
+        sequenceIndex: 4,
+        running: true,
+      }),
+    });
+
+    await getSessionLocation('abc-123');
+
+    const [url] = fetch.mock.calls[0];
+    expect(url).toMatch(/\/session\/abc-123\/location$/);
+  });
+
+  it('throws error with status for 409', async () => {
+    fetch.mockResolvedValueOnce({
+      ok: false,
+      status: 409,
+      json: async () => ({ error: 'Location not ready' }),
+    });
+
+    await expect(getSessionLocation('abc-123')).rejects.toMatchObject({
+      message: 'Location not ready',
+      status: 409,
+    });
+  });
+
+  it('throws error with status for 404', async () => {
+    fetch.mockResolvedValueOnce({
+      ok: false,
+      status: 404,
+      json: async () => ({ error: 'Session not found' }),
+    });
+
+    await expect(getSessionLocation('missing')).rejects.toMatchObject({
+      message: 'Session not found',
+      status: 404,
+    });
   });
 });

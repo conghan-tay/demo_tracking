@@ -1,13 +1,19 @@
-import { describe, it } from 'node:test';
+import { beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createSession,
   getSession,
   stopSession,
   listSessions,
+  updateSessionPosition,
+  resetSessionStoreForTests,
 } from '../store/sessionStore.js';
 
 describe('sessionStore', () => {
+  beforeEach(() => {
+    resetSessionStoreForTests();
+  });
+
   describe('createSession', () => {
     it('returns a session with correct shape and ACTIVE status', () => {
       const id = 'test-create-1';
@@ -17,6 +23,7 @@ describe('sessionStore', () => {
       assert.equal(session.status, 'ACTIVE');
       assert.equal(session.deviating, false);
       assert.equal(session.lastPosition, null);
+      assert.equal(session.sequenceIndex, null);
       assert.ok(typeof session.startedAt === 'number');
     });
 
@@ -77,6 +84,40 @@ describe('sessionStore', () => {
       stopSession(id);
       const ids = listSessions().map((s) => s.sessionId);
       assert.ok(!ids.includes(id));
+    });
+  });
+
+  describe('updateSessionPosition', () => {
+    it('updates session with lastPosition, sequenceIndex, and updatedAt', () => {
+      const id = 'test-update-1';
+      createSession(id);
+      const before = getSession(id);
+
+      const updated = updateSessionPosition(id, {
+        lat: 37.1,
+        lng: -122.1,
+        timestamp: Date.now(),
+        sequenceIndex: 3,
+      });
+
+      assert.equal(updated.sessionId, id);
+      assert.equal(updated.sequenceIndex, 3);
+      assert.equal(updated.lastPosition.lat, 37.1);
+      assert.equal(updated.lastPosition.lng, -122.1);
+      assert.equal(typeof updated.lastPosition.timestamp, 'number');
+      assert.ok(updated.updatedAt >= before.updatedAt);
+    });
+
+    it('returns null for unknown session', () => {
+      assert.equal(
+        updateSessionPosition('missing', {
+          lat: 0,
+          lng: 0,
+          timestamp: Date.now(),
+          sequenceIndex: 0,
+        }),
+        null,
+      );
     });
   });
 });
