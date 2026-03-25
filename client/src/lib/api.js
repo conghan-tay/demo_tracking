@@ -1,5 +1,21 @@
 const API_BASE_URL = import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001';
 
+async function parseError(response, fallback) {
+  let message = fallback;
+  try {
+    const body = await response.json();
+    if (typeof body?.error === 'string' && body.error) {
+      message = body.error;
+    }
+  } catch {
+    // Ignore parse failure and keep fallback message.
+  }
+
+  const error = new Error(message);
+  error.status = response.status;
+  throw error;
+}
+
 export async function startSession() {
   const response = await fetch(`${API_BASE_URL}/session/start`, {
     method: 'POST',
@@ -8,7 +24,30 @@ export async function startSession() {
   });
 
   if (!response.ok) {
-    throw new Error(`Failed to start session: ${response.status}`);
+    await parseError(response, `Failed to start session: ${response.status}`);
+  }
+
+  return response.json();
+}
+
+export async function stopSession(sessionId) {
+  const response = await fetch(`${API_BASE_URL}/session/stop`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sessionId }),
+  });
+
+  if (!response.ok) {
+    await parseError(response, `Failed to stop session: ${response.status}`);
+  }
+
+  return response.json();
+}
+
+export async function getSessionLocation(sessionId) {
+  const response = await fetch(`${API_BASE_URL}/session/${sessionId}/location`);
+  if (!response.ok) {
+    await parseError(response, `Failed to load location: ${response.status}`);
   }
 
   return response.json();

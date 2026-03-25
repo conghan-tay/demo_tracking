@@ -9,6 +9,7 @@ export function createSession(sessionId) {
     updatedAt: now,
     deviating: false,
     lastPosition: null,
+    sequenceIndex: null,
   };
 
   sessions.set(sessionId, session);
@@ -35,4 +36,29 @@ export function stopSession(sessionId) {
 
 export function listSessions() {
   return Array.from(sessions.values());
+}
+
+export function updateSessionPosition(sessionId, position) {
+  const session = sessions.get(sessionId);
+  if (!session) {
+    return null;
+  }
+
+  const next = {
+    ...session,
+    lastPosition: {
+      lat: position.lat,
+      lng: position.lng,
+      timestamp: position.timestamp,
+    },
+    sequenceIndex: position.sequenceIndex,
+    updatedAt: Date.now(),
+  };
+
+  sessions.set(sessionId, next);
+  return next;
+}
+
+export function resetSessionStoreForTests() {
+  sessions.clear();
 }
