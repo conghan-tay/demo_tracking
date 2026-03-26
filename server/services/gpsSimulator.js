@@ -23,6 +23,7 @@ function loadTrailCoordinates() {
 
 const trailCoordinates = loadTrailCoordinates();
 const runtimeState = new Map();
+const tickSubscribers = new Set();
 let tickIntervalMs = TICK_INTERVAL_MS;
 
 function makeGpsEvent(sessionId, sequenceIndex) {
@@ -65,6 +66,10 @@ function tick(sessionId) {
   state.latest = event;
   state.nextSequenceIndex = computeNextIndex(state.nextSequenceIndex);
   runtimeState.set(sessionId, state);
+
+  for (const subscriber of tickSubscribers) {
+    subscriber(event);
+  }
 }
 
 export function start(sessionId) {
@@ -109,10 +114,18 @@ export function setTickIntervalForTests(ms) {
   tickIntervalMs = ms;
 }
 
+export function subscribeToTicks(subscriber) {
+  tickSubscribers.add(subscriber);
+  return () => {
+    tickSubscribers.delete(subscriber);
+  };
+}
+
 export function resetSimulatorForTests() {
   for (const state of runtimeState.values()) {
     clearInterval(state.timerId);
   }
   runtimeState.clear();
+  tickSubscribers.clear();
   tickIntervalMs = TICK_INTERVAL_MS;
 }

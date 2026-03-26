@@ -4,6 +4,12 @@ import { createSession, getSession, stopSession } from '../store/sessionStore.js
 import { getLatest, isRunning, start, stop } from '../services/gpsSimulator.js';
 
 const router = express.Router();
+let emitSessionStop = () => {};
+
+export function configureSessionRealtime(realtime = {}) {
+  emitSessionStop =
+    typeof realtime.emitSessionStop === 'function' ? realtime.emitSessionStop : () => {};
+}
 
 export function startSessionHandler(_req, res) {
   const sessionId = randomUUID();
@@ -42,9 +48,11 @@ export function stopSessionHandler(req, res) {
     return res.status(404).json({ error: 'Session not found' });
   }
 
+  const stoppedAt = Date.now();
+  emitSessionStop({ sessionId, stoppedAt });
   stop(sessionId);
   stopSession(sessionId);
-  return res.status(200).json({ ok: true, sessionId });
+  return res.status(200).json({ ok: true, sessionId, stoppedAt });
 }
 
 router.post('/start', startSessionHandler);

@@ -84,3 +84,33 @@ button {
 .muted {
   color: #55647a;
 }
+
+.error {
+  color: #b42318;
+  font-weight: 600;
+}
+
+.map-wrap {
+  position: relative;
+}
+
+.map-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(12, 20, 36, 0.48);
+  color: #fff;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.viewer-banner {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fee4e2;
+  color: #912018;
+  border: 1px solid #fecdca;
+  font-weight: 600;
+}
