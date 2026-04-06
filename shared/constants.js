@@ -30,6 +30,10 @@ export const SESSION_STATUS = {
  */
 
 /**
+ * @typedef {GpsEvent & GeofenceResult} LiveLocationEvent
+ */
+
+/**
  * @typedef {Object} ExternalTrackingPayload
  * @property {string} sessionId
  * @property {number} lat

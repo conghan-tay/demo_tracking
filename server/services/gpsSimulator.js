@@ -1,8 +1,17 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { TICK_INTERVAL_MS, TRAIL_LOOP } from '../../shared/constants.js';
-import { updateSessionPosition } from '../store/sessionStore.js';
+import {
+  DEVIATION_OFFSET_LAT,
+  TICK_INTERVAL_MS,
+  TRAIL_LOOP,
+} from '../../shared/constants.js';
+import {
+  clearSessionGeofence,
+  evaluateGpsEvent,
+  resetGeofenceForTests,
+} from './geofenceEngine.js';
+import { getSession, updateSessionPosition } from '../store/sessionStore.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -28,9 +37,11 @@ let tickIntervalMs = TICK_INTERVAL_MS;
 
 function makeGpsEvent(sessionId, sequenceIndex) {
   const coord = trailCoordinates[sequenceIndex];
+  const session = getSession(sessionId);
+  const deviating = Boolean(session?.deviating);
   return {
     sessionId,
-    lat: coord[1],
+    lat: deviating ? coord[1] + DEVIATION_OFFSET_LAT : coord[1],
     lng: coord[0],
     timestamp: Date.now(),
     sequenceIndex,
@@ -56,19 +67,20 @@ function tick(sessionId) {
     return;
   }
 
-  const event = makeGpsEvent(sessionId, state.nextSequenceIndex);
-  const updatedSession = updateSessionPosition(sessionId, event);
+  const gpsEvent = makeGpsEvent(sessionId, state.nextSequenceIndex);
+  const geofenceEvent = evaluateGpsEvent(gpsEvent);
+  const updatedSession = updateSessionPosition(sessionId, geofenceEvent);
   if (!updatedSession) {
     stop(sessionId);
     return;
   }
 
-  state.latest = event;
+  state.latest = geofenceEvent;
   state.nextSequenceIndex = computeNextIndex(state.nextSequenceIndex);
   runtimeState.set(sessionId, state);
 
   for (const subscriber of tickSubscribers) {
-    subscriber(event);
+    subscriber(geofenceEvent);
   }
 }
 
@@ -94,11 +106,13 @@ export function start(sessionId) {
 export function stop(sessionId) {
   const state = runtimeState.get(sessionId);
   if (!state) {
+    clearSessionGeofence(sessionId);
     return false;
   }
 
   clearInterval(state.timerId);
   runtimeState.delete(sessionId);
+  clearSessionGeofence(sessionId);
   return true;
 }
 
@@ -128,4 +142,5 @@ export function resetSimulatorForTests() {
   runtimeState.clear();
   tickSubscribers.clear();
   tickIntervalMs = TICK_INTERVAL_MS;
+  resetGeofenceForTests();
 }

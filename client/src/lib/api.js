@@ -44,6 +44,20 @@ export async function stopSession(sessionId) {
   return response.json();
 }
 
+export async function setSessionDeviation(sessionId, deviating) {
+  const response = await fetch(`${API_BASE_URL}/session/deviation`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sessionId, deviating }),
+  });
+
+  if (!response.ok) {
+    await parseError(response, `Failed to set deviation mode: ${response.status}`);
+  }
+
+  return response.json();
+}
+
 export async function getSessionLocation(sessionId) {
   // Legacy Day 2 endpoint kept for compatibility; Day 3 runtime uses socket events.
   const response = await fetch(`${API_BASE_URL}/session/${sessionId}/location`);

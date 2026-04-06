@@ -14,6 +14,7 @@ import {
 } from '../lib/socketClient';
 import { appendCoordinateIfAdvanced, toLineStringFeature } from './trackerUtils';
 import { reduceViewerState, VIEWER_STATES } from './viewerState';
+import { getStatusBadgeModel } from './statusBadge';
 
 mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_TOKEN || '';
 const HISTORY_SOURCE_ID = 'viewer-history-source';
@@ -33,6 +34,8 @@ export default function ViewerPage() {
   const [viewerState, setViewerState] = useState(VIEWER_STATES.LOADING);
   const [error, setError] = useState('');
   const [lastUpdateText, setLastUpdateText] = useState('Waiting for first location event...');
+  const [latestStatus, setLatestStatus] = useState('');
+  const [latestDistanceM, setLatestDistanceM] = useState(null);
 
   useEffect(() => {
     if (!mapContainerRef.current || mapRef.current) {
@@ -123,6 +126,8 @@ export default function ViewerPage() {
     setViewerState(VIEWER_STATES.LOADING);
     setError('');
     setLastUpdateText('Waiting for first location event...');
+    setLatestStatus('');
+    setLatestDistanceM(null);
     clearMovementState();
 
     connectSocket();
@@ -149,6 +154,10 @@ export default function ViewerPage() {
         applyLocation(event);
         setViewerState((prev) => reduceViewerState(prev, 'location'));
         setLastUpdateText(new Date(event.timestamp).toLocaleTimeString());
+        setLatestStatus(event.status || '');
+        setLatestDistanceM(
+          typeof event.distanceFromTrailM === 'number' ? event.distanceFromTrailM : null,
+        );
       }),
       onSessionStop((payload) => {
         if (payload.sessionId !== sessionId) {
@@ -228,12 +237,18 @@ export default function ViewerPage() {
     }
   }
 
+  const badge = getStatusBadgeModel(latestStatus, latestDistanceM);
+
   return (
     <section className="panel">
       <h2>Viewer</h2>
       <p className="muted">Session: {sessionId}</p>
       <p className="muted">State: {viewerState}</p>
       <p className="muted">Last update: {lastUpdateText}</p>
+      <p className={badge.className}>
+        <strong>{badge.label}</strong>
+        <span>{badge.detail}</span>
+      </p>
       {error ? <p className="error">{error}</p> : null}
 
       {viewerState === VIEWER_STATES.SESSION_NOT_FOUND ? (

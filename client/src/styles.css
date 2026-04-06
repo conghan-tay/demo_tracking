@@ -114,3 +114,41 @@ button {
   border: 1px solid #fecdca;
   font-weight: 600;
 }
+
+.status-badge {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: fit-content;
+}
+
+.status-badge strong {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+
+.status-badge span {
+  font-size: 13px;
+}
+
+.status-badge--on {
+  background: #dcfce7;
+  color: #14532d;
+  border-color: #86efac;
+}
+
+.status-badge--off {
+  background: #fee2e2;
+  color: #7f1d1d;
+  border-color: #fca5a5;
+}
+
+.status-badge--unknown {
+  background: #e2e8f0;
+  color: #334155;
+  border-color: #cbd5e1;
+}

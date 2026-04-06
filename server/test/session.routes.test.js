@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 import {
   getSessionLocationHandler,
+  setSessionDeviationHandler,
   startSessionHandler,
   stopSessionHandler,
 } from '../routes/session.js';
@@ -116,6 +117,9 @@ describe('session route handlers', () => {
       assert.equal(typeof locationRes.body.lng, 'number');
       assert.equal(typeof locationRes.body.timestamp, 'number');
       assert.equal(typeof locationRes.body.sequenceIndex, 'number');
+      assert.equal(typeof locationRes.body.distanceFromTrailM, 'number');
+      assert.equal(typeof locationRes.body.thresholdM, 'number');
+      assert.equal(typeof locationRes.body.status, 'string');
       assert.equal(locationRes.body.running, true);
     });
 
@@ -155,6 +159,47 @@ describe('session route handlers', () => {
 
       assert.equal(locationRes.statusCode, 404);
       assert.equal(locationRes.body.error, 'Session not found');
+    });
+  });
+
+  describe('setSessionDeviationHandler', () => {
+    it('returns 200 and updates deviation state for a valid session', () => {
+      const startRes = mockRes();
+      startSessionHandler({}, startRes);
+
+      const res = mockRes();
+      setSessionDeviationHandler(
+        {
+          body: {
+            sessionId: startRes.body.sessionId,
+            deviating: true,
+          },
+        },
+        res,
+      );
+
+      assert.equal(res.statusCode, 200);
+      assert.equal(res.body.ok, true);
+      assert.equal(res.body.deviating, true);
+    });
+
+    it('returns 400 when request payload is invalid', () => {
+      const res = mockRes();
+      setSessionDeviationHandler({ body: { sessionId: 'x' } }, res);
+
+      assert.equal(res.statusCode, 400);
+      assert.equal(typeof res.body.error, 'string');
+    });
+
+    it('returns 404 for an unknown session', () => {
+      const res = mockRes();
+      setSessionDeviationHandler(
+        { body: { sessionId: 'missing', deviating: true } },
+        res,
+      );
+
+      assert.equal(res.statusCode, 404);
+      assert.equal(res.body.error, 'Session not found');
     });
   });
 });

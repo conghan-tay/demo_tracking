@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   getSessionLocation,
   getTrailUrl,
+  setSessionDeviation,
   startSession,
   stopSession,
 } from './api.js';
@@ -133,5 +134,29 @@ describe('getSessionLocation', () => {
       message: 'Session not found',
       status: 404,
     });
+  });
+});
+
+describe('setSessionDeviation', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn());
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('calls fetch with POST to /session/deviation and payload', async () => {
+    fetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ ok: true, sessionId: 'abc-123', deviating: true }),
+    });
+
+    await setSessionDeviation('abc-123', true);
+
+    const [url, options] = fetch.mock.calls[0];
+    expect(url).toMatch(/\/session\/deviation$/);
+    expect(options.method).toBe('POST');
+    expect(options.body).toBe(JSON.stringify({ sessionId: 'abc-123', deviating: true }));
   });
 });
