@@ -68,6 +68,15 @@ export async function getSessionLocation(sessionId) {
   return response.json();
 }
 
+export async function getExternalTrackingLog() {
+  const response = await fetch(`${API_BASE_URL}/external/tracking/log`);
+  if (!response.ok) {
+    await parseError(response, `Failed to load external tracking log: ${response.status}`);
+  }
+
+  return response.json();
+}
+
 export function getTrailUrl() {
   return `${API_BASE_URL}/data/trail.json`;
 }

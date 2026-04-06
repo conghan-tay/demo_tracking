@@ -9,9 +9,11 @@ import {
 import {
   clearSessionGeofence,
   evaluateGpsEvent,
+  getLastStatusForSession,
   resetGeofenceForTests,
 } from './geofenceEngine.js';
 import { getSession, updateSessionPosition } from '../store/sessionStore.js';
+import { forwardTrackingEvent } from './integrationLayer.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -68,11 +70,16 @@ function tick(sessionId) {
   }
 
   const gpsEvent = makeGpsEvent(sessionId, state.nextSequenceIndex);
+  const previousStatus = getLastStatusForSession(sessionId);
   const geofenceEvent = evaluateGpsEvent(gpsEvent);
   const updatedSession = updateSessionPosition(sessionId, geofenceEvent);
   if (!updatedSession) {
     stop(sessionId);
     return;
+  }
+
+  if (previousStatus !== geofenceEvent.status) {
+    void forwardTrackingEvent(geofenceEvent);
   }
 
   state.latest = geofenceEvent;

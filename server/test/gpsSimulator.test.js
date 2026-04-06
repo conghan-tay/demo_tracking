@@ -33,13 +33,27 @@ async function waitFor(predicate, timeoutMs = 500, intervalMs = 5) {
 }
 
 describe('gpsSimulator', () => {
+  let originalFetch;
+  let fetchCalls;
+
   beforeEach(() => {
+    originalFetch = globalThis.fetch;
+    fetchCalls = [];
+    globalThis.fetch = async (url, options = {}) => {
+      fetchCalls.push({ url, options });
+      return {
+        ok: true,
+        status: 200,
+      };
+    };
+
     resetSessionStoreForTests();
     resetSimulatorForTests();
     setTickIntervalForTests(5);
   });
 
   afterEach(() => {
+    globalThis.fetch = originalFetch;
     resetSimulatorForTests();
     resetSessionStoreForTests();
   });
@@ -126,5 +140,41 @@ describe('gpsSimulator', () => {
       5,
     );
     assert.equal(hasOffRouteTick, true);
+  });
+
+  it('forwards exactly once per status transition', async () => {
+    const sessionId = 'gps-forward-1';
+    createSession(sessionId);
+    start(sessionId);
+
+    const hasOnRouteTick = await waitFor(
+      () => getLatest(sessionId)?.status === SESSION_STATUS.ON_ROUTE,
+    );
+    assert.equal(hasOnRouteTick, true);
+
+    const onRouteCalls = fetchCalls.length;
+    await sleep(30);
+    assert.equal(fetchCalls.length, onRouteCalls);
+
+    setSessionDeviation(sessionId, true);
+    const hasOffRouteTick = await waitFor(
+      () => getLatest(sessionId)?.status === SESSION_STATUS.OFF_ROUTE,
+      1000,
+      5,
+    );
+    assert.equal(hasOffRouteTick, true);
+    assert.equal(fetchCalls.length, onRouteCalls + 1);
+
+    await sleep(30);
+    assert.equal(fetchCalls.length, onRouteCalls + 1);
+
+    setSessionDeviation(sessionId, false);
+    const recoveredOnRoute = await waitFor(
+      () => getLatest(sessionId)?.status === SESSION_STATUS.ON_ROUTE,
+      1000,
+      5,
+    );
+    assert.equal(recoveredOnRoute, true);
+    assert.equal(fetchCalls.length, onRouteCalls + 2);
   });
 });
