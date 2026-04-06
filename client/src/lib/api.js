@@ -45,6 +45,7 @@ export async function stopSession(sessionId) {
 }
 
 export async function getSessionLocation(sessionId) {
+  // Legacy Day 2 endpoint kept for compatibility; Day 3 runtime uses socket events.
   const response = await fetch(`${API_BASE_URL}/session/${sessionId}/location`);
   if (!response.ok) {
     await parseError(response, `Failed to load location: ${response.status}`);
@@ -55,4 +56,8 @@ export async function getSessionLocation(sessionId) {
 
 export function getTrailUrl() {
   return `${API_BASE_URL}/data/trail.json`;
+}
+
+export function getApiBaseUrl() {
+  return API_BASE_URL;
 }

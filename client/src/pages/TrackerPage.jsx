@@ -1,27 +1,31 @@
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { useEffect, useRef, useState } from 'react';
+import { getTrailUrl, startSession, stopSession } from '../lib/api';
 import {
-  getSessionLocation,
-  getTrailUrl,
-  startSession,
-  stopSession,
-} from '../lib/api';
+  connectSocket,
+  disconnectSocket,
+  joinSession,
+  onLocation,
+  onSessionNotFound,
+  onSessionStop,
+} from '../lib/socketClient';
 import { appendCoordinateIfAdvanced, toLineStringFeature } from './trackerUtils';
 
 mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_TOKEN || '';
 const HISTORY_SOURCE_ID = 'history-source';
 const HISTORY_LAYER_ID = 'history-line';
-const POLL_INTERVAL_MS = 1000;
 
 export default function TrackerPage() {
   const mapRef = useRef(null);
   const mapContainerRef = useRef(null);
   const markerRef = useRef(null);
-  const pollingTimerRef = useRef(null);
   const hasAutoCenteredRef = useRef(false);
   const historyCoordinatesRef = useRef([]);
   const lastSequenceIndexRef = useRef(null);
+  const unsubscribeRef = useRef([]);
+  const activeSessionIdRef = useRef('');
+
   const [sessionId, setSessionId] = useState('');
   const [error, setError] = useState('');
   const [isStarting, setIsStarting] = useState(false);
@@ -101,20 +105,18 @@ export default function TrackerPage() {
     });
 
     return () => {
-      clearPolling();
+      clearRealtime();
       clearMovementState();
       map.remove();
       mapRef.current = null;
     };
   }, []);
 
-  function clearPolling() {
-    if (!pollingTimerRef.current) {
-      return;
-    }
-
-    clearInterval(pollingTimerRef.current);
-    pollingTimerRef.current = null;
+  function clearRealtime() {
+    unsubscribeRef.current.forEach((unsubscribe) => unsubscribe());
+    unsubscribeRef.current = [];
+    activeSessionIdRef.current = '';
+    disconnectSocket();
   }
 
   function clearMovementState() {
@@ -172,29 +174,42 @@ export default function TrackerPage() {
     }
   }
 
-  async function pollLatestLocation(nextSessionId) {
-    try {
-      const location = await getSessionLocation(nextSessionId);
-      applyLocation(location);
-    } catch (pollError) {
-      if (pollError.status === 409) {
-        return;
-      }
+  function startRealtime(nextSessionId) {
+    clearRealtime();
+    activeSessionIdRef.current = nextSessionId;
 
-      if (pollError.status === 404) {
-        clearPolling();
-      }
+    connectSocket();
 
-      setError(pollError.message);
-    }
-  }
+    const unsubs = [
+      onLocation((event) => {
+        if (event.sessionId !== activeSessionIdRef.current) {
+          return;
+        }
 
-  function startPolling(nextSessionId) {
-    clearPolling();
-    pollLatestLocation(nextSessionId);
-    pollingTimerRef.current = setInterval(() => {
-      pollLatestLocation(nextSessionId);
-    }, POLL_INTERVAL_MS);
+        applyLocation(event);
+      }),
+      onSessionNotFound((payload) => {
+        if (payload.sessionId !== activeSessionIdRef.current) {
+          return;
+        }
+
+        setError(payload.message || 'Session not found');
+        setSessionId('');
+        clearRealtime();
+      }),
+      onSessionStop((payload) => {
+        if (payload.sessionId !== activeSessionIdRef.current) {
+          return;
+        }
+
+        setSessionId('');
+        clearMovementState();
+        clearRealtime();
+      }),
+    ];
+
+    unsubscribeRef.current = unsubs;
+    joinSession(nextSessionId);
   }
 
   async function handleStartSession() {
@@ -206,7 +221,7 @@ export default function TrackerPage() {
       const nextSessionId = result.sessionId || '';
       setSessionId(nextSessionId);
       clearMovementState();
-      startPolling(nextSessionId);
+      startRealtime(nextSessionId);
     } catch (sessionError) {
       setError(sessionError.message);
     } finally {
@@ -224,9 +239,9 @@ export default function TrackerPage() {
 
     try {
       await stopSession(sessionId);
-      clearPolling();
-      clearMovementState();
       setSessionId('');
+      clearRealtime();
+      clearMovementState();
     } catch (stopError) {
       setError(stopError.message);
     } finally {
@@ -237,7 +252,7 @@ export default function TrackerPage() {
   return (
     <section className="panel">
       <h2>Tracker</h2>
-      <p className="muted">Day 2 scope: backend GPS simulation + temporary HTTP polling.</p>
+      <p className="muted">Day 3 scope: socket.io live streaming + viewer sync.</p>
 
       <div className="actions">
         <button
@@ -259,9 +274,8 @@ export default function TrackerPage() {
         {sessionId ? <strong>Session ID: {sessionId}</strong> : null}
       </div>
 
-      {error ? <p role="alert">{error}</p> : null}
-
-      <div className="map-container" ref={mapContainerRef} />
+      {error ? <p className="error">{error}</p> : null}
+      <div ref={mapContainerRef} className="map-container" />
     </section>
   );
 }
