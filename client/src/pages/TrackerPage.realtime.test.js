@@ -18,4 +18,13 @@ describe('TrackerPage Day 3 migration', () => {
     expect(source.includes('joinSession(')).toBe(true);
     expect(source.includes('onLocation(')).toBe(true);
   });
+
+  it('wires deviation toggle endpoint', () => {
+    expect(source.includes('setSessionDeviation(')).toBe(true);
+  });
+
+  it('renders status badge from socket location payload', () => {
+    expect(source.includes('getStatusBadgeModel(')).toBe(true);
+    expect(source.includes('event.status')).toBe(true);
+  });
 });

@@ -5,6 +5,7 @@ import {
   getSession,
   stopSession,
   listSessions,
+  setSessionDeviation,
   updateSessionPosition,
   resetSessionStoreForTests,
 } from '../store/sessionStore.js';
@@ -118,6 +119,21 @@ describe('sessionStore', () => {
         }),
         null,
       );
+    });
+  });
+
+  describe('setSessionDeviation', () => {
+    it('updates deviation mode for an existing session', () => {
+      const id = 'test-dev-1';
+      createSession(id);
+
+      const updated = setSessionDeviation(id, true);
+      assert.equal(updated.deviating, true);
+      assert.equal(getSession(id).deviating, true);
+    });
+
+    it('returns null for unknown session', () => {
+      assert.equal(setSessionDeviation('missing', true), null);
     });
   });
 });

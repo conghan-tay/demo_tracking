@@ -1,7 +1,12 @@
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { useEffect, useRef, useState } from 'react';
-import { getTrailUrl, startSession, stopSession } from '../lib/api';
+import {
+  getTrailUrl,
+  setSessionDeviation,
+  startSession,
+  stopSession,
+} from '../lib/api';
 import {
   connectSocket,
   disconnectSocket,
@@ -11,6 +16,7 @@ import {
   onSessionStop,
 } from '../lib/socketClient';
 import { appendCoordinateIfAdvanced, toLineStringFeature } from './trackerUtils';
+import { getStatusBadgeModel } from './statusBadge';
 
 mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_TOKEN || '';
 const HISTORY_SOURCE_ID = 'history-source';
@@ -30,6 +36,10 @@ export default function TrackerPage() {
   const [error, setError] = useState('');
   const [isStarting, setIsStarting] = useState(false);
   const [isStopping, setIsStopping] = useState(false);
+  const [isUpdatingDeviation, setIsUpdatingDeviation] = useState(false);
+  const [deviating, setDeviating] = useState(false);
+  const [latestStatus, setLatestStatus] = useState('');
+  const [latestDistanceM, setLatestDistanceM] = useState(null);
 
   useEffect(() => {
     if (!mapContainerRef.current || mapRef.current) {
@@ -134,6 +144,9 @@ export default function TrackerPage() {
     if (source) {
       source.setData(toLineStringFeature([]));
     }
+
+    setLatestStatus('');
+    setLatestDistanceM(null);
   }
 
   function applyLocation(location) {
@@ -186,6 +199,10 @@ export default function TrackerPage() {
           return;
         }
 
+        setLatestStatus(event.status || '');
+        setLatestDistanceM(
+          typeof event.distanceFromTrailM === 'number' ? event.distanceFromTrailM : null,
+        );
         applyLocation(event);
       }),
       onSessionNotFound((payload) => {
@@ -202,6 +219,7 @@ export default function TrackerPage() {
           return;
         }
 
+        setDeviating(false);
         setSessionId('');
         clearMovementState();
         clearRealtime();
@@ -220,6 +238,7 @@ export default function TrackerPage() {
       const result = await startSession();
       const nextSessionId = result.sessionId || '';
       setSessionId(nextSessionId);
+      setDeviating(false);
       clearMovementState();
       startRealtime(nextSessionId);
     } catch (sessionError) {
@@ -239,6 +258,7 @@ export default function TrackerPage() {
 
     try {
       await stopSession(sessionId);
+      setDeviating(false);
       setSessionId('');
       clearRealtime();
       clearMovementState();
@@ -249,10 +269,31 @@ export default function TrackerPage() {
     }
   }
 
+  async function handleToggleDeviation() {
+    if (!sessionId) {
+      return;
+    }
+
+    setError('');
+    setIsUpdatingDeviation(true);
+
+    try {
+      const nextDeviating = !deviating;
+      await setSessionDeviation(sessionId, nextDeviating);
+      setDeviating(nextDeviating);
+    } catch (deviationError) {
+      setError(deviationError.message);
+    } finally {
+      setIsUpdatingDeviation(false);
+    }
+  }
+
+  const badge = getStatusBadgeModel(latestStatus, latestDistanceM);
+
   return (
     <section className="panel">
       <h2>Tracker</h2>
-      <p className="muted">Day 3 scope: socket.io live streaming + viewer sync.</p>
+      <p className="muted">Day 4 AM scope: geofence status + deviation controls.</p>
 
       <div className="actions">
         <button
@@ -271,8 +312,24 @@ export default function TrackerPage() {
           {isStopping ? 'Stopping...' : 'Stop Session'}
         </button>
 
+        <button
+          type="button"
+          onClick={handleToggleDeviation}
+          disabled={!sessionId || isUpdatingDeviation || isStarting || isStopping}
+        >
+          {isUpdatingDeviation
+            ? 'Updating...'
+            : deviating
+              ? 'Disable Deviation'
+              : 'Enable Deviation'}
+        </button>
+
         {sessionId ? <strong>Session ID: {sessionId}</strong> : null}
       </div>
+      <p className={badge.className}>
+        <strong>{badge.label}</strong>
+        <span>{badge.detail}</span>
+      </p>
 
       {error ? <p className="error">{error}</p> : null}
       <div ref={mapContainerRef} className="map-container" />

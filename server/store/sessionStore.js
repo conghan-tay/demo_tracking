@@ -59,6 +59,22 @@ export function updateSessionPosition(sessionId, position) {
   return next;
 }
 
+export function setSessionDeviation(sessionId, deviating) {
+  const session = sessions.get(sessionId);
+  if (!session) {
+    return null;
+  }
+
+  const next = {
+    ...session,
+    deviating,
+    updatedAt: Date.now(),
+  };
+
+  sessions.set(sessionId, next);
+  return next;
+}
+
 export function resetSessionStoreForTests() {
   sessions.clear();
 }

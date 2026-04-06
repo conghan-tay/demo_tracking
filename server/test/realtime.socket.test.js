@@ -149,6 +149,8 @@ describe('realtime socket wiring', () => {
     assert.ok(locationEvents.length > 0);
     assert.equal(locationEvents[0].payload.sessionId, sessionId);
     assert.equal(typeof locationEvents[0].payload.lat, 'number');
+    assert.equal(typeof locationEvents[0].payload.distanceFromTrailM, 'number');
+    assert.equal(typeof locationEvents[0].payload.status, 'string');
   });
 
   it('emits session:stop to room when stop handler is called', () => {
