@@ -26,7 +26,7 @@ Out of scope for PR1:
 
 This project simulates how WayMe would integrate with external tracking services while handling real-time location data and safety logic — specifically geofencing and off-route alerting.
 
-It is **not** a toy frontend demo. It is a system-level prototype with a clear separation of concerns across a GPS simulation engine, a real-time WebSocket hub, a geofence engine, and a mock external service receiver — all communicating over well-defined contracts.
+A system-level prototype with a clear separation of concerns across a GPS simulation engine, a real-time WebSocket hub, a geofence engine, and a mock external service receiver — all communicating over well-defined contracts.
 
 ---
 
