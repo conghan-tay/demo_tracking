@@ -87,8 +87,12 @@ function makeFakeSocket() {
 describe('realtime socket wiring', () => {
   let fakeIo;
   let closeRealtime;
+  let originalFetch;
 
   beforeEach(() => {
+    originalFetch = globalThis.fetch;
+    globalThis.fetch = async () => ({ ok: true, status: 200 });
+
     resetSimulatorForTests();
     resetSessionStoreForTests();
     setTickIntervalForTests(10);
@@ -103,6 +107,7 @@ describe('realtime socket wiring', () => {
   });
 
   afterEach(() => {
+    globalThis.fetch = originalFetch;
     closeRealtime();
     resetSimulatorForTests();
     resetSessionStoreForTests();

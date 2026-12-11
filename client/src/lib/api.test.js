@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
+  getExternalTrackingLog,
   getSessionLocation,
   getTrailUrl,
   setSessionDeviation,
@@ -158,5 +159,37 @@ describe('setSessionDeviation', () => {
     expect(url).toMatch(/\/session\/deviation$/);
     expect(options.method).toBe('POST');
     expect(options.body).toBe(JSON.stringify({ sessionId: 'abc-123', deviating: true }));
+  });
+});
+
+describe('getExternalTrackingLog', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn());
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('calls fetch with /external/tracking/log', async () => {
+    fetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ events: [] }),
+    });
+
+    await getExternalTrackingLog();
+
+    const [url] = fetch.mock.calls[0];
+    expect(url).toMatch(/\/external\/tracking\/log$/);
+  });
+
+  it('throws parsed error for failed response', async () => {
+    fetch.mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+      json: async () => ({ error: 'boom' }),
+    });
+
+    await expect(getExternalTrackingLog()).rejects.toThrow('boom');
   });
 });

@@ -35,6 +35,7 @@ export const SESSION_STATUS = {
 
 /**
  * @typedef {Object} ExternalTrackingPayload
+ * Forwarded by integration layer on geofence status transitions.
  * @property {string} sessionId
  * @property {number} lat
  * @property {number} lng

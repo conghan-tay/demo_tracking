@@ -4,21 +4,14 @@
 
 ---
 
-## PR1 status (Day 1 vertical slice)
+## Build status (Day 1 → Day 4 PM)
 
-Implemented in this PR:
-- Monorepo foundation with separate `client/` and `server/` apps
-- `POST /session/start` and `POST /session/stop` on Express backend
-- Shared constants + data contract typedefs in `shared/constants.js`
-- `/track` page with Mapbox map and static trail rendering from `data/trail.json`
-- Start Session button wired to backend and displaying returned `sessionId`
-
-Out of scope for PR1:
-- GPS simulation loop
-- socket.io live streaming and room sync
-- geofence computation with Turf.js
-- external service integration and `/external` live log
-- viewer live states (loading/live/session ended)
+Implemented:
+- Day 1: foundation, sessions, static tracker map
+- Day 2: backend GPS simulation + temporary location polling endpoint
+- Day 3: socket.io real-time sync + viewer live states
+- Day 4 AM: geofence engine + deviation toggle + status badges
+- Day 4 PM: external integration layer + mock external service routes + `/external` live log polling UI
 
 ---
 
@@ -176,6 +169,7 @@ All services communicate using these schemas. Defined in `/shared/constants.js`.
   "alertedAt": "number (present only on OFF_ROUTE transition)"
 }
 ```
+Forwarding policy: this payload is sent on geofence `status` transitions (`ON_ROUTE` <-> `OFF_ROUTE`), not on every GPS tick.
 
 ---
 
@@ -250,6 +244,7 @@ VITE_SOCKET_URL=http://localhost:3001
 Create `server/.env` (optional, defaults to `3001`):
 ```
 PORT=3001
+EXTERNAL_SERVICE_URL=http://localhost:3001/external/tracking
 ```
 
 ### Run
@@ -301,7 +296,10 @@ npm --prefix server test && npm --prefix client test
 |-------|------|-------|
 | Server unit | `server/test/sessionStore.test.js` | `createSession`, `getSession`, `stopSession`, `listSessions` lifecycle |
 | Server HTTP | `server/test/session.routes.test.js` | `GET /health`, `POST /session/start` (unique IDs), `POST /session/stop` (happy path, 400, 404) |
+| Server unit/integration | `server/test/integrationLayer.test.js`, `server/test/external.routes.test.js` | external forwarding payload/url/error handling, `/external/tracking` validation/log ordering/cap |
+| Server unit | `server/test/gpsSimulator.test.js` | transition-only forwarding behavior across ON_ROUTE/OFF_ROUTE changes |
 | Client unit | `client/src/lib/api.test.js` | `getTrailUrl` URL shape, `startSession` fetch call, error handling |
+| Client unit | `client/src/pages/ExternalPage.test.js` | `/external` polling lifecycle and event-table rendering path |
 
 ---
 

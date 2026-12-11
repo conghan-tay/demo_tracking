@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "node index.js",
-    "test": "node --test test/sessionStore.test.js test/geofenceEngine.test.js test/gpsSimulator.test.js test/session.routes.test.js test/realtime.socket.test.js"
+    "test": "node --test test/sessionStore.test.js test/geofenceEngine.test.js test/integrationLayer.test.js test/external.routes.test.js test/gpsSimulator.test.js test/session.routes.test.js test/realtime.socket.test.js"
   },
   "dependencies": {
     "@turf/nearest-point-on-line": "^7.3.4",

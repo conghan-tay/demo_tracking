@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { beforeEach, describe, it } from 'node:test';
+import { afterEach, beforeEach, describe, it } from 'node:test';
 import {
   getSessionLocationHandler,
   setSessionDeviationHandler,
@@ -46,10 +46,21 @@ async function waitForLocation(sessionId, timeoutMs = 1500) {
 }
 
 describe('session route handlers', () => {
+  let originalFetch;
+
   beforeEach(() => {
+    originalFetch = globalThis.fetch;
+    globalThis.fetch = async () => ({ ok: true, status: 200 });
+
     resetSimulatorForTests();
     resetSessionStoreForTests();
     setTickIntervalForTests(20);
+  });
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+    resetSimulatorForTests();
+    resetSessionStoreForTests();
   });
 
   describe('startSessionHandler', () => {

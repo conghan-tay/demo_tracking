@@ -152,3 +152,27 @@ button {
   color: #334155;
   border-color: #cbd5e1;
 }
+
+.external-table-wrap {
+  margin-top: 12px;
+  overflow-x: auto;
+}
+
+.external-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.external-table th,
+.external-table td {
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+  padding: 8px 10px;
+  white-space: nowrap;
+}
+
+.external-table thead th {
+  color: #334155;
+  background: #f8fafc;
+}

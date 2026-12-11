@@ -1,4 +1,7 @@
+import { MAX_EXTERNAL_EVENTS } from '../../shared/constants.js';
+
 const sessions = new Map();
+const externalTrackingEvents = [];
 
 export function createSession(sessionId) {
   const now = Date.now();
@@ -77,4 +80,16 @@ export function setSessionDeviation(sessionId, deviating) {
 
 export function resetSessionStoreForTests() {
   sessions.clear();
+  externalTrackingEvents.length = 0;
+}
+
+export function appendExternalTrackingEvent(event) {
+  externalTrackingEvents.push(event);
+  if (externalTrackingEvents.length > MAX_EXTERNAL_EVENTS) {
+    externalTrackingEvents.splice(0, externalTrackingEvents.length - MAX_EXTERNAL_EVENTS);
+  }
+}
+
+export function listExternalTrackingEvents() {
+  return [...externalTrackingEvents].reverse();
 }
